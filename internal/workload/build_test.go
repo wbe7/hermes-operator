@@ -129,7 +129,7 @@ func TestBuildProbes(t *testing.T) {
 		mode         string
 		period, fail int32
 	}{{c.StartupProbe, "live", 10, 60}, {c.ReadinessProbe, "ready", 10, 3}, {c.LivenessProbe, "live", 30, 3}} {
-		if tc.p == nil || tc.p.PeriodSeconds != tc.period || tc.p.FailureThreshold != tc.fail || tc.p.TimeoutSeconds < 5 || !reflect.DeepEqual(tc.p.Exec.Command, []string{"/opt/hermes/.venv/bin/python", "-I", "/operator/runtime/probe.py", tc.mode}) {
+		if tc.p == nil || tc.p.PeriodSeconds != tc.period || tc.p.FailureThreshold != tc.fail || tc.p.TimeoutSeconds < 5 || !reflect.DeepEqual(tc.p.Exec.Command, []string{"/opt/hermes/.venv/bin/python", "-I", "-S", "/operator/runtime/probe.py", tc.mode}) {
 			t.Fatalf("probe mismatch: %+v", tc.p)
 		}
 	}

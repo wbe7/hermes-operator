@@ -112,7 +112,7 @@ func Build(h *v1.Hermes, release runtimecatalog.Release, bundle config.Bundle, c
 	}, nil
 }
 func probe(mode string, period, fail int32) *corev1.Probe {
-	return &corev1.Probe{ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: []string{"/opt/hermes/.venv/bin/python", "-I", "/operator/runtime/probe.py", mode}}}, PeriodSeconds: period, TimeoutSeconds: 5, FailureThreshold: fail, SuccessThreshold: 1}
+	return &corev1.Probe{ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: []string{"/opt/hermes/.venv/bin/python", "-I", "-S", "/operator/runtime/probe.py", mode}}}, PeriodSeconds: period, TimeoutSeconds: 5, FailureThreshold: fail, SuccessThreshold: 1}
 }
 func resourceDefaults(in v1.ResourcesSpec) corev1.ResourceRequirements {
 	out := corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("100m"), corev1.ResourceMemory: resource.MustParse("512Mi"), corev1.ResourceEphemeralStorage: resource.MustParse("256Mi")}, Limits: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("2"), corev1.ResourceMemory: resource.MustParse("2Gi"), corev1.ResourceEphemeralStorage: resource.MustParse("2Gi")}}

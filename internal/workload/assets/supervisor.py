@@ -73,17 +73,23 @@ def supervise(commands, marker=PROCESS_FILE, startup_fd=None, grace=45):
 
 
 def dashboard_healthy(marker=PROCESS_FILE):
-    import psutil
-    import urllib.request
+    from contextlib import closing
+    from http.client import HTTPConnection
+
+    from health import process_started_at
+
     try:
-        identity=json.loads(marker.read_text())['dashboard']
-        process=psutil.Process(identity['pid'])
-        if process.create_time()!=identity['started'] or process.status()==psutil.STATUS_ZOMBIE:return False
-        request=urllib.request.Request('http://127.0.0.1:9119/api/status')
-        # Never route a localhost probe through user HTTP_PROXY settings.
-        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(request,timeout=2) as response:
-            data=json.loads(response.read(1024*1024))
-        return data.get('auth_required') is True and 'basic' in data.get('auth_providers',[])
+        identity = json.loads(marker.read_text())['dashboard']
+        started = process_started_at(identity['pid'])
+        if started is None or started != identity['started']:
+            return False
+        # Connect directly so the local probe cannot use a proxy or follow a redirect.
+        with closing(HTTPConnection('127.0.0.1', 9119, timeout=2)) as conn:
+            conn.request('GET', '/api/status')
+            response = conn.getresponse()
+            if response.status != 200:
+                return False
+            data = json.loads(response.read(1024 * 1024))
+        return data.get('auth_required') is True and 'basic' in data.get('auth_providers', [])
     except Exception:
         return False
