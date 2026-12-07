@@ -35,59 +35,10 @@ def reset_model_overrides(home: Path) -> None:
         raise RuntimeError('session restore failed') from None
 
 
-def _runtime_status(home):
-    from gateway.status import read_runtime_status, get_runtime_status_running_pid
-    record = read_runtime_status(home / 'gateway_state.json')
-    pid = get_runtime_status_running_pid(record, expected_home=home)
-    return record, (pid, record['start_time']) if pid is not None else None
-
-
-def _tick(home, pid):
-    import socket
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(2)
-        client.connect(str(home / 'state' / f'gateway.loop-tick.{pid}.sock'))
-        return client.recv(1) == b'1'
-
-
-def _created_at(pid):
-    import psutil
-    return psutil.Process(pid).create_time()
-
-
-def _health(home, readiness, telegram_enabled=True):
-    import time
-    try:
-        record, identity = _runtime_status(home)
-        if not identity or not record:
-            return False
-        pid, start = identity
-        if record.get('pid') != pid or record.get('start_time') != start:
-            return False
-        beat = json.loads((home/'state/gateway.heartbeat').read_text())
-        age = time.monotonic() - float(beat['monotonic'])
-        if (beat.get('pid') != pid or not _created_at(pid) <= float(beat['start_time']) <= time.time() or
-                not 0 <= age <= 90 or not beat.get('loop_tick_socket') or not _tick(home, pid)):
-            return False
-        if not readiness:
-            return True
-        if not telegram_enabled:
-            return record.get('gateway_state') == 'running' and record.get('session_store', {}).get('status') == 'ok'
-        telegram = record.get('platforms', {}).get('telegram', {})
-        return (record.get('gateway_state') == 'running' and
-                record.get('session_store', {}).get('status') == 'ok' and
-                telegram.get('state') == 'connected' and
-                telegram.get('writer_pid') == pid and telegram.get('writer_start_time') == start)
-    except Exception:
-        return False
-
-
-def ready(home: Path, telegram_enabled=True) -> bool:
-    return _health(home, True, telegram_enabled)
-
-
 def live(home: Path) -> bool:
-    return _health(home, False)
+    """Keep the runtime entry point used by the live acceptance harness."""
+    from health import healthy
+    return healthy(home, readiness=False)
 
 
 def reset_provider_credentials(home, config):
