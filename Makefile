@@ -1,5 +1,5 @@
 GO ?= go
-GOFLAGS_ENV := GOTOOLCHAIN=go1.27.1 GOMODCACHE=/tmp/hermes-go-mod GOCACHE=/tmp/hermes-go-cache
+GOFLAGS_ENV := GOTOOLCHAIN=go1.27.4 GOMODCACHE=/tmp/hermes-go-mod GOCACHE=/tmp/hermes-go-cache
 LOCALBIN := $(CURDIR)/bin
 CONTROLLER_GEN_VERSION := v0.22.0
 CONTROLLER_GEN := $(LOCALBIN)/controller-gen-$(CONTROLLER_GEN_VERSION)

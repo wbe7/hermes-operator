@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  GOTOOLCHAIN: go1.27.1
+  GOTOOLCHAIN: go1.27.4
   GOMODCACHE: /tmp/hermes-go-mod
   GOCACHE: /tmp/hermes-go-cache
 
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.27.1
+          go-version: 1.27.4
           cache-dependency-path: go.sum
       - run: make test-unit test-e2e-harness
 
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.27.1
+          go-version: 1.27.4
           cache-dependency-path: go.sum
       - run: make test-envtest
 
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.27.1
+          go-version: 1.27.4
       - run: docker pull nousresearch/hermes-agent@sha256:99641e57ec762c59e54cb44aa6746b7fc68c18b3c5ddb088af54234c613d9294
       - run: make test-runtime
       - name: Go renderer through native Hermes loaders and speech SDKs
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.27.1
+          go-version: 1.27.4
           cache-dependency-path: go.sum
       - uses: azure/setup-helm@v4
         with:
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.27.1
+          go-version: 1.27.4
       - uses: azure/setup-helm@v4
         with:
           version: v3.15.0

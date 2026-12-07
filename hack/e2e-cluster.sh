@@ -45,5 +45,5 @@ fi
 docker image inspect hermes-operator:e2e --format '{{.Id}}' > "$E2E_DIR/operator-image.txt"
 "$kind" load docker-image hermes-operator:e2e --name hermes-operator-e2e
 python3 test/e2e/fixtures/acceptance.py install
-E2E_ENABLED=1 GOTOOLCHAIN=go1.27.1 GOMODCACHE=/tmp/hermes-go-mod GOCACHE=/tmp/hermes-go-cache \
+E2E_ENABLED=1 GOTOOLCHAIN=go1.27.4 GOMODCACHE=/tmp/hermes-go-mod GOCACHE=/tmp/hermes-go-cache \
   go test -count=1 -timeout=20m -v ./test/e2e | tee "$E2E_DIR/tests.txt"

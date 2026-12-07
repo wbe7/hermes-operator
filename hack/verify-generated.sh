@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 controller_gen=${CONTROLLER_GEN:-"$repo_root/bin/controller-gen-v0.22.0"}
-export GOTOOLCHAIN=${GOTOOLCHAIN:-go1.27.1}
+export GOTOOLCHAIN=${GOTOOLCHAIN:-go1.27.4}
 export GOMODCACHE=${GOMODCACHE:-/tmp/hermes-go-mod}
 export GOCACHE=${GOCACHE:-/tmp/hermes-go-cache}
 if [[ ! -x "$controller_gen" ]]; then
