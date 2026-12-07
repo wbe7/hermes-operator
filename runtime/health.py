@@ -8,14 +8,34 @@ import sys
 import time
 
 
+def _live_start_ticks(pid: int) -> int | None:
+    if type(pid) is not int or pid < 1:
+        return None
+    # Field 22 counts ticks since boot. The parenthesized name can contain spaces.
+    stat = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
+    if stat[0] in {'Z', 'X', 'x'}:
+        return None
+    return int(stat[19])
+
+
+def _epoch_start(start_ticks: int) -> float | None:
+    with Path('/proc/stat').open() as stat_file:
+        for line in stat_file:
+            if line.startswith('btime '):
+                return int(line.split()[1]) + start_ticks / os.sysconf('SC_CLK_TCK')
+    return None
+
+
+def process_started_at(pid: int) -> float | None:
+    start_ticks = _live_start_ticks(pid)
+    return _epoch_start(start_ticks) if start_ticks is not None else None
+
+
 def _gateway_started_at(home: Path, pid: int, start_ticks: int) -> float | None:
     """Confirm the live process still owns this gateway state."""
-    proc = Path('/proc') / str(pid)
-    # Field 22 counts ticks since boot. The parenthesized name can contain spaces.
-    stat = (proc / 'stat').read_text().rsplit(')', 1)[1].split()
-    if stat[0] in {'Z', 'X', 'x'} or int(stat[19]) != start_ticks:
+    if _live_start_ticks(pid) != start_ticks:
         return None
-
+    proc = Path('/proc') / str(pid)
     argv = (proc / 'cmdline').read_bytes().rstrip(b'\0').split(b'\0')
     if (len(argv) != 7 or argv[:3] != [os.fsencode(sys.executable), b'-I', b'-c']
             or b'from hermes_cli.main import main' not in argv[3]
@@ -24,12 +44,7 @@ def _gateway_started_at(home: Path, pid: int, start_ticks: int) -> float | None:
     environment = (proc / 'environ').read_bytes().split(b'\0')
     if b'HERMES_HOME=' + os.fsencode(home) not in environment:
         return None
-
-    with Path('/proc/stat').open() as stat_file:
-        for line in stat_file:
-            if line.startswith('btime '):
-                return int(line.split()[1]) + start_ticks / os.sysconf('SC_CLK_TCK')
-    return None
+    return _epoch_start(start_ticks)
 
 
 def _tick(home: Path, pid: int) -> bool:
