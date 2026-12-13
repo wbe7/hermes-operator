@@ -5,7 +5,7 @@ metadata:
   name: maria
   namespace: hermes-users
 spec:
-  version: v2026.9.14
+  version: v1.0.3
   model:
     provider: custom
     name: tenant-model

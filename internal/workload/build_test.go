@@ -173,3 +173,26 @@ func TestMergedResourceValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestOptInHermesUpgrade(t *testing.T) {
+	h, old, b := fixture(t)
+	before, err := Build(h, old, b, "home")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Spec.Version = "v1.0.3"
+	release, err := runtimecatalog.Resolve(h.Spec.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := Build(h, release, b, "home")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Revision == before.Revision || next.Bootstrap.Name == before.Bootstrap.Name || next.StatefulSet.Spec.Template.Spec.Containers[0].Image != "docker.io/wbe7/hermes@"+release.ImageDigest {
+		t.Fatal("upgrade did not select version-specific image and scripts")
+	}
+	if !reflect.DeepEqual(before.StatefulSet.Spec.Template.Spec.Volumes[0], next.StatefulSet.Spec.Template.Spec.Volumes[0]) {
+		t.Fatal("upgrade changed the home claim")
+	}
+}

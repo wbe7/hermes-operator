@@ -3,7 +3,7 @@
 Порядок обновления версии, пересборки и публикации находится в
 [README — Обновление образа Hermes](../../README.md#updating-hermes-image).
 
-Оператор использует `docker.io/wbe7/hermes:v2026.9.14` для новых инсталляций.
+Оператор использует `docker.io/wbe7/hermes:v1.0.3` при выборе `spec.version: v1.0.3`. Старые инсталляции остаются на своём digest.
 Один тег содержит `linux/amd64` и `linux/arm64`. Он совпадает с версией Hermes;
 workload запускается по проверенному digest из `internal/runtimecatalog/catalog.go`,
 поэтому перемещение тега не обновляет работающих агентов само по себе.
@@ -47,6 +47,8 @@ AGENT_BROWSER_EXECUTABLE_PATH=/usr/local/bin/chromium
 AGENT_BROWSER_ARGS=--no-sandbox,--disable-dev-shm-usage
 ```
 
+Для Hermes 1.x путь к Chromium записан в `/etc/hermes/chromium-executable-path`. Playwright хранит браузеры отдельно от встроенных инструментов Hermes.
+
 CLI `agent-browser` находится в системном PATH перед пользовательскими каталогами.
 Поиск браузера не зависит от `/.dockerenv`, cgroup или runtime-установок через npx.
 `browser-use` имеет отдельное закреплённое Python-окружение: его SDK-зависимости не
@@ -63,14 +65,14 @@ non-root, `drop: ALL`, read-only root filesystem или NetworkPolicy. Поль�
 ```bash
 make build-hermes-image
 make test-hermes-image
-HERMES_RUNTIME_IMAGE=wbe7/hermes:v2026.9.14 make test-runtime
+HERMES_RUNTIME_IMAGE=wbe7/hermes:v1.0.3 make test-runtime
 ```
 
 Для обеих платформ:
 
 ```bash
 docker buildx build --platform linux/amd64,linux/arm64 \
-  --tag wbe7/hermes:v2026.9.14 --file images/hermes/Dockerfile images/hermes
+  --tag wbe7/hermes:v1.0.3 --file images/hermes/Dockerfile images/hermes
 ```
 
 Для локальной загрузки multiarch manifest добавьте `--load` при использовании
@@ -101,7 +103,7 @@ runner. PR не публикуют образы. Для ручного `workflow
 и всех функциональных проверок остаются блокирующими.
 
 Публикуются проверенные платформенные образы, затем из их digest собирается общий
-тег `wbe7/hermes:v2026.9.14`. Повторной сборки между проверкой и публикацией нет.
+тег `wbe7/hermes:v1.0.3`. Повторной сборки между проверкой и публикацией нет.
 После публикации новый digest регистрируется в каталоге оператора, проверяется
 startup adapter и только затем используется в CR. Тег обновляется при пересборке,
 но уже зарегистрированный digest продолжает определять работающие инсталляции.

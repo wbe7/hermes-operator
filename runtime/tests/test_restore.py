@@ -110,7 +110,7 @@ class RestoreTests(unittest.TestCase):
             self.assertNotIn('HERMES_PROFILE',os.environ)
             self.assertEqual(os.environ['PYTHON_DOTENV_DISABLED'],'1')
             from dotenv import dotenv_values
-            persisted=dotenv_values(home/'.env',interpolate=True)
+            persisted=dotenv_values(home/'.env',interpolate=(home/'.env').read_text().startswith('# hermes-operator literal dotenv v1'))
             self.assertEqual(persisted['UNRELATED'],literal)
             self.assertNotIn('HOME',persisted)
 

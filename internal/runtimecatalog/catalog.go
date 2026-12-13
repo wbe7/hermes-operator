@@ -17,6 +17,13 @@ type Release struct {
 }
 
 var releases = map[string]Release{
+	"v1.0.3": {
+		Version:             "v1.0.3",
+		ImageDigest:         "sha256:0585a6ccf470216774069cc0320b667c302515b881f4e27e6ba8ec45b7a9bd17",
+		UpstreamImageDigest: "sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761",
+		Adapter:             "v103",
+		UID:                 10000, GID: 10000,
+	},
 	"v2026.9.14": {
 		Version:             "v2026.9.14",
 		ImageDigest:         "sha256:feecb5d71f4876758b61e83cf1527fa6cdbb4f7e8919808c5eed7daf5085640f",

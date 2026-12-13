@@ -24,11 +24,7 @@ func TestSTTOfficialRuntime(t *testing.T) {
 		"none":      `{"enabled":true,"model":"qwen3-asr-1.7b","auth":"None"}`,
 		"disabled":  `null`,
 	} {
-		h, r := fixture()
-		if os.Getenv("HERMES_RUNTIME_VERSION") != "v2026.9.14" {
-			h.Spec.Version, r.Version = "v1.0.3", "v1.0.3"
-			r.Adapter = "v103"
-		}
+		h, r, _ := runtimeFixture(t)
 		h.Spec.Model.BaseURL = "http://127.0.0.1:18961/v1"
 		withSTT(t, h, raw)
 		src := sources()
@@ -46,11 +42,12 @@ func TestSTTOfficialRuntime(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	_, release, dirAssets := runtimeFixture(t)
 	image := os.Getenv("HERMES_RUNTIME_IMAGE")
 	if image == "" {
-		image = "nousresearch/hermes-agent@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761"
+		image = "nousresearch/hermes-agent@" + release.UpstreamImageDigest
 	}
-	cmd := exec.Command("docker", "run", "--rm", "--pull=never", "--user", "10000:10000", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--network=none", "--tmpfs", "/tmp:rw,nosuid,nodev", "--entrypoint", "/opt/hermes/.venv/bin/python", "-v", root+"/runtime:/runtime:ro", "-v", root+"/internal/config/testdata:/checks:ro", "-v", dir+":/fixtures:ro", image, "-I", "/checks/verify_stt.py")
+	cmd := exec.Command("docker", "run", "--rm", "--pull=never", "--user", "10000:10000", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--network=none", "--tmpfs", "/tmp:rw,nosuid,nodev", "--entrypoint", "/opt/hermes/.venv/bin/python", "-v", root+dirAssets+":/runtime:ro", "-v", root+"/internal/config/testdata:/checks:ro", "-v", dir+":/fixtures:ro", image, "-I", "/checks/verify_stt.py")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("native STT: %v\n%s", err, out)

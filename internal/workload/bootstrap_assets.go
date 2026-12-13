@@ -33,11 +33,7 @@ func assetsFor(adapter string) (fs.FS, error) {
 	}
 }
 
-// RuntimeAssetsChecksum identifies the actual shipped script bytes, including
-// adapters. It changes even if the catalog's adapter module name stays the same.
-func RuntimeAssetsChecksum() string {
-	return assetsChecksum(runtimeAssets)
-}
+// Hash only the scripts mounted into the selected release.
 func assetsChecksum(source fs.FS) string {
 	data := map[string]string{}
 	// The embedded filesystem cannot fail. Hash actual contents rather than

@@ -15,7 +15,16 @@ operator/chart 0.4.1 comes from source `dcd45ec`; record the image digest and
 cluster context when reproducing a check. The live check upgraded 0.4.0 to 0.4.1;
 data-schema migration was not tested.
 
-Pinned original Hermes: `v2026.9.14`, multiarch image digest
+Operator 0.5.0 adds opt-in Hermes v1.0.3 (linux/amd64 and linux/arm64).
+The original nousresearch/hermes-agent index is
+sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761.
+The derived wbe7/hermes:v1.0.3 index is
+sha256:0585a6ccf470216774069cc0320b667c302515b881f4e27e6ba8ec45b7a9bd17.
+[Native build and verification](https://github.com/wbe7/hermes-operator/actions/runs/49120645624)
+covered browser, documents, OCR, gateway configuration, STT and TTS.
+A separate local migration test uses a synthetic session and persistent Docker volume.
+
+Previous pinned original Hermes: `v2026.9.14`, multiarch image digest
 `sha256:99641e57ec762c59e54cb44aa6746b7fc68c18b3c5ddb088af54234c613d9294`.
 The default derived image is `wbe7/hermes:v2026.9.14`, pinned multiarch digest
 `sha256:feecb5d71f4876758b61e83cf1527fa6cdbb4f7e8919808c5eed7daf5085640f`.
