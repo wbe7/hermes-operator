@@ -10,7 +10,11 @@ from contextlib import ExitStack
 @unittest.skipUnless(importlib.util.find_spec('gateway'), 'requires official Hermes image')
 class UpstreamSessionTests(unittest.TestCase):
     def test_provider_url_aliases_restore_declared_credentials(self):
-        import copy, subprocess, sys, yaml
+        import copy, subprocess, sys
+        try:
+            import hermes_yaml as yaml
+        except ImportError:
+            import yaml
         from unittest.mock import patch
         from adapters.v20260914 import reset_provider_credentials
         endpoint = 'https://declared.invalid/v1'
@@ -68,7 +72,10 @@ assert r['api_key']==sys.argv[1], 'stored key overrode declared credential'
 
     def test_custom_pool_cannot_replace_declared_key(self):
         from unittest.mock import patch
-        import yaml
+        try:
+            import hermes_yaml as yaml
+        except ImportError:
+            import yaml
         from adapters.v20260914 import reset_provider_credentials
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'HERMES_HOME':directory}):
             home=Path(directory)
@@ -102,6 +109,7 @@ assert r['api_key']==sys.argv[1], 'stored key overrode declared credential'
             bundle={'schema':1,'release':'v2026.9.14','config':config,'env':env,'ownedPaths':[list(p[:-1]) if p[-1]=='credential' else list(p) for p,_ in leaves(config)],'ownedEnv':list(env)}
             restore(home,bundle,{'model-api-key':literal,'telegram-bot-token':'new-synthetic-test-token'})
             code='''import os,sys
+sys.path.insert(0,'/runtime')
 from pathlib import Path
 from bootstrap import load_runtime_environment
 home=Path(sys.argv[1]); load_runtime_environment(home)

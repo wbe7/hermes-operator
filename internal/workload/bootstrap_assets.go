@@ -15,11 +15,25 @@ import (
 //go:embed assets/*.py assets/adapters/*.py assets/SHA256SUMS
 var runtimeAssets embed.FS
 
-// RuntimeAssetsChecksum identifies the actual shipped script bytes, including
-// adapters. It changes even if the catalog's adapter module name stays the same.
-func RuntimeAssetsChecksum() string {
-	return assetsChecksum(runtimeAssets)
+// assets is the immutable 0.4.3 snapshot. Keep the same virtual paths and
+// ordering when hashing each release, so installing the operator alone
+// does not roll agents that have not opted into the new runtime.
+//
+//go:embed v103/assets/*.py v103/assets/adapters/*.py v103/assets/SHA256SUMS
+var assets103 embed.FS
+
+func assetsFor(adapter string) (fs.FS, error) {
+	switch adapter {
+	case "v20260914":
+		return runtimeAssets, nil
+	case "v103":
+		return fs.Sub(assets103, "v103")
+	default:
+		return nil, fmt.Errorf("unsupported runtime adapter %q", adapter)
+	}
 }
+
+// Hash only the scripts mounted into the selected release.
 func assetsChecksum(source fs.FS) string {
 	data := map[string]string{}
 	// The embedded filesystem cannot fail. Hash actual contents rather than
@@ -42,20 +56,17 @@ func assetsChecksum(source fs.FS) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func bootstrapData(adapter string) (map[string]string, []corev1.KeyToPath, error) {
-	if adapter != "v20260914" {
-		return nil, nil, fmt.Errorf("unsupported runtime adapter %q", adapter)
-	}
+func bootstrapData(source fs.FS) (map[string]string, []corev1.KeyToPath, error) {
 	data := map[string]string{}
 	items := []corev1.KeyToPath{}
-	err := fs.WalkDir(runtimeAssets, "assets", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(source, "assets", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() || !strings.HasSuffix(path, ".py") {
 			return nil
 		}
-		b, err := runtimeAssets.ReadFile(path)
+		b, err := fs.ReadFile(source, path)
 		if err != nil {
 			return err
 		}

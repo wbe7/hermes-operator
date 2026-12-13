@@ -18,8 +18,12 @@ on:
       - .github/workflows/hermes-image.yml
   workflow_dispatch:
     inputs:
+      export_amd64:
+        description: Save the verified amd64 image for local multiarch publication
+        type: boolean
+        default: false
       publish:
-        description: Publish the tested v2026.9.14 image to Docker Hub
+        description: Publish the tested v1.0.3 image to Docker Hub
         type: boolean
         default: false
 
@@ -46,27 +50,37 @@ jobs:
           context: images/hermes
           platforms: linux/${{ matrix.architecture }}
           load: true
-          tags: wbe7/hermes:v2026.9.14-${{ matrix.architecture }}
+          tags: wbe7/hermes:v1.0.3-${{ matrix.architecture }}
           cache-from: type=gha,scope=hermes-${{ matrix.architecture }}
           # Cache outages must not skip acceptance of an already built image.
           cache-to: type=gha,scope=hermes-${{ matrix.architecture }},mode=max,ignore-error=true
       - name: Browser, office, PDF, OCR and chart acceptance
         env:
-          HERMES_TOOLS_IMAGE: wbe7/hermes:v2026.9.14-${{ matrix.architecture }}
+          HERMES_TOOLS_IMAGE: wbe7/hermes:v1.0.3-${{ matrix.architecture }}
         run: make test-hermes-image
       - name: Original Hermes runtime compatibility
         env:
-          HERMES_RUNTIME_IMAGE: wbe7/hermes:v2026.9.14-${{ matrix.architecture }}
+          HERMES_RUNTIME_IMAGE: wbe7/hermes:v1.0.3-${{ matrix.architecture }}
         run: make test-runtime
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.27.4
+          go-version: 1.27.5
           cache-dependency-path: go.sum
       - name: Rendered operator configuration with the derived image
         env:
           HERMES_RUNTIME_TEST: "1"
-          HERMES_RUNTIME_IMAGE: wbe7/hermes:v2026.9.14-${{ matrix.architecture }}
+          HERMES_RUNTIME_IMAGE: wbe7/hermes:v1.0.3-${{ matrix.architecture }}
         run: go test -count=1 -run 'Test(OfficialRuntime|STTOfficialRuntime|TTSOfficialRuntime)$' -v ./internal/config
+      - name: Export tested amd64 image
+        if: github.event_name == 'workflow_dispatch' && inputs.export_amd64 && matrix.architecture == 'amd64'
+        run: docker save wbe7/hermes:v1.0.3-amd64 | gzip -1 > "$RUNNER_TEMP/hermes-amd64.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.export_amd64 && matrix.architecture == 'amd64'
+        with:
+          name: hermes-amd64
+          path: ${{ runner.temp }}/hermes-amd64.tar.gz
+          compression-level: 0
+          retention-days: 1
       - name: Log in for explicit publication
         if: github.event_name == 'workflow_dispatch' && inputs.publish
         uses: docker/login-action@v3
@@ -76,7 +90,7 @@ jobs:
       - name: Push exactly the tested image
         if: github.event_name == 'workflow_dispatch' && inputs.publish
         env:
-          IMAGE: wbe7/hermes:v2026.9.14-${{ matrix.architecture }}
+          IMAGE: wbe7/hermes:v1.0.3-${{ matrix.architecture }}
         run: |
           docker push "$IMAGE"
           mkdir -p digests
@@ -112,6 +126,6 @@ jobs:
           for image in "${images[@]}"; do
             [[ "$image" =~ ^(docker.io/)?wbe7/hermes@sha256:[a-f0-9]{64}$ ]]
           done
-          docker buildx imagetools create -t wbe7/hermes:v2026.9.14 "${images[@]}"
-          docker buildx imagetools inspect wbe7/hermes:v2026.9.14 >> "$GITHUB_STEP_SUMMARY"
+          docker buildx imagetools create -t wbe7/hermes:v1.0.3 "${images[@]}"
+          docker buildx imagetools inspect wbe7/hermes:v1.0.3 >> "$GITHUB_STEP_SUMMARY"
           echo 'Register this tested digest in internal/runtimecatalog/catalog.go before deploying.' >> "$GITHUB_STEP_SUMMARY"

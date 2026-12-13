@@ -35,7 +35,11 @@ func Build(h *v1.Hermes, release runtimecatalog.Release, bundle config.Bundle, c
 	if release.UID <= 0 || release.GID <= 0 {
 		return Resources{}, fmt.Errorf("runtime UID/GID must be non-root")
 	}
-	scripts, items, err := bootstrapData(release.Adapter)
+	source, err := assetsFor(release.Adapter)
+	if err != nil {
+		return Resources{}, err
+	}
+	scripts, items, err := bootstrapData(source)
 	if err != nil {
 		return Resources{}, err
 	}
@@ -64,7 +68,7 @@ func Build(h *v1.Hermes, release runtimecatalog.Release, bundle config.Bundle, c
 			return Resources{}, fmt.Errorf("resource %s request exceeds effective limit", key)
 		}
 	}
-	assetsChecksum := RuntimeAssetsChecksum()
+	assetsChecksum := assetsChecksum(source)
 	bootstrapName := h.Name + "-rt-" + assetsChecksum[:16]
 	c := corev1.Container{
 		Name: "hermes", Image: repository + "@" + digest, ImagePullPolicy: pull,

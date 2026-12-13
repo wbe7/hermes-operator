@@ -7,7 +7,10 @@ import sys
 import tempfile
 
 sys.path[:0] = ['/runtime', '/opt/hermes']
-import yaml
+try:
+    import hermes_yaml as yaml
+except ImportError:
+    import yaml
 from bootstrap import restore
 
 native = r'''
@@ -22,8 +25,12 @@ home=Path(sys.argv[1]); scenario=sys.argv[2]
 load_runtime_environment(home)
 from hermes_cli.config import load_config
 from gateway.config import load_gateway_config
-from tools.transcription_tools import transcribe_audio, _get_provider
-from tools.transcription_cloud import _resolve_openai_audio_client_config
+try:
+ from speech.transcription.transcriber import transcribe_audio, _get_provider
+ from speech.transcription.cloud import _resolve_openai_audio_client_config
+except ModuleNotFoundError:
+ from tools.transcription_tools import transcribe_audio, _get_provider
+ from tools.transcription_cloud import _resolve_openai_audio_client_config
 cfg=load_config(); stt=cfg['stt']; gateway=load_gateway_config()
 enabled=scenario!='disabled'
 assert stt['enabled']==enabled and gateway.stt_enabled==enabled, (stt['enabled'],gateway.stt_enabled,cfg.get('stt_enabled'))

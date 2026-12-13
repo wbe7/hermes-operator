@@ -161,7 +161,7 @@ func Validate(h *v1.Hermes, r runtimecatalog.Release) error {
 		}
 	}
 
-	if h.Spec.Version != r.Version || r.Version != "v2026.9.14" {
+	if _, err := runtimecatalog.Resolve(h.Spec.Version); err != nil || h.Spec.Version != r.Version {
 		return invalid("spec.version", "UnsupportedVersion")
 	}
 	if h.Spec.Image.Digest != "" && h.Spec.Image.Digest != r.ImageDigest && h.Spec.Image.Digest != r.UpstreamImageDigest {

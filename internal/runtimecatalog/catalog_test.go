@@ -34,3 +34,10 @@ func TestImageSelectionPreservesOriginalInstallationsAndMirrors(t *testing.T) {
 		}
 	}
 }
+
+func TestHermes103(t *testing.T) {
+	r, err := Resolve("v1.0.3")
+	if err != nil || r.Version != "v1.0.3" || r.Adapter != "v103" || r.UID != 10000 || r.GID != 10000 || r.ImageDigest != "sha256:0585a6ccf470216774069cc0320b667c302515b881f4e27e6ba8ec45b7a9bd17" || r.UpstreamImageDigest != "sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761" {
+		t.Fatal("unexpected Hermes 1.0.3 release", r, err)
+	}
+}

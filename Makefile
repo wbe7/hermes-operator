@@ -1,5 +1,5 @@
 GO ?= go
-GOFLAGS_ENV := GOTOOLCHAIN=go1.27.4 GOMODCACHE=/tmp/hermes-go-mod GOCACHE=/tmp/hermes-go-cache
+GOFLAGS_ENV := GOTOOLCHAIN=go1.27.5 GOMODCACHE=/tmp/hermes-go-mod GOCACHE=/tmp/hermes-go-cache
 LOCALBIN := $(CURDIR)/bin
 CONTROLLER_GEN_VERSION := v0.22.0
 CONTROLLER_GEN := $(LOCALBIN)/controller-gen-$(CONTROLLER_GEN_VERSION)
@@ -39,7 +39,7 @@ test-runtime:
 
 .PHONY: build-hermes-image test-hermes-image
 build-hermes-image:
-	docker buildx build --platform linux/amd64,linux/arm64 --load -t wbe7/hermes:v2026.9.14 -f images/hermes/Dockerfile images/hermes
+	docker buildx build --platform linux/amd64,linux/arm64 --load -t wbe7/hermes:v1.0.3 -f images/hermes/Dockerfile images/hermes
 
 test-hermes-image:
 	sh images/hermes/run-smoke.sh

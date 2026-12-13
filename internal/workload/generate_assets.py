@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parents[2]
-target = Path(__file__).resolve().parent / 'assets'
+target = Path(__file__).resolve().parent / 'v103' / 'assets'
 paths = ['supervisor.py', 'bootstrap.py', 'probe.py', 'health.py', 'adapters/__init__.py', 'adapters/v20260914.py']
 expected = {name: (root / 'runtime' / name).read_bytes() for name in paths}
 expected['SHA256SUMS'] = ''.join(f'{hashlib.sha256(data).hexdigest()}  {name}\n' for name, data in sorted(expected.items())).encode()

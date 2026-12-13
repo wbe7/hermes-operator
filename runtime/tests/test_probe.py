@@ -41,7 +41,8 @@ class ProbeTests(unittest.TestCase):
 
     def test_live_does_not_load_upstream_gateway_status(self):
         self.write_state()
-        probe = Path(__file__).resolve().parents[1] / 'probe.py'
+        import health
+        probe = Path(health.__file__).with_name('probe.py')
         with patch.dict(sys.modules, {'gateway': None, 'gateway.status': None, 'agent': None, 'hermes_cli': None}), \
                 patch.object(sys, 'path', sys.path.copy()), \
                 patch('health._gateway_started_at', return_value=99), \

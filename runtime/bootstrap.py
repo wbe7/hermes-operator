@@ -142,10 +142,13 @@ def _config_credentials(value, credentials, env, names):
     return value
 
 def _restore(home: Path, bundle: dict, credentials: dict[str, str]) -> None:
-    import yaml
+    try:
+        import hermes_yaml as yaml
+    except ImportError:
+        import yaml
     from adapters.v20260914 import reset_model_overrides, reset_provider_credentials, reset_channel_overrides, normalize_reasoning_map, normalize_model_config, reset_telegram_pairing
     try:
-        if bundle['schema'] != 1 or bundle['release'] != 'v2026.9.14':
+        if bundle['schema'] != 1 or bundle['release'] not in ('v2026.9.14', 'v1.0.3'):
             raise ValueError()
         env = _resolve(bundle['env'], credentials)
         if set(env) != set(bundle['ownedEnv']):
@@ -181,6 +184,21 @@ def _restore(home: Path, bundle: dict, credentials: dict[str, str]) -> None:
         reset_telegram_pairing(home, desired)
         reset_provider_credentials(home, merged)
         reset_channel_overrides(merged)
+        # v1.0.3 merges these aliases after gateway.platforms. Restore managed
+        # keys in existing aliases, preserving unrelated user preferences.
+        for name, managed in desired.get('gateway', {}).get('platforms', {}).items():
+            for section in (merged.get('platforms', {}), merged.get('gateway', {})):
+                if name not in section:
+                    continue
+                alias = section[name]
+                for key in ('enabled', 'token'):
+                    if key in managed and key in alias:
+                        alias[key] = managed[key]
+                for key, value in managed.get('extra', {}).items():
+                    if key in alias:
+                        alias[key] = value
+                    if key in alias.get('extra', {}):
+                        alias['extra'][key] = value
         if "voice" in bundle:
             restore_voice_modes(home, bundle["voice"])
         legacy_path = home / 'gateway.json'
@@ -195,8 +213,16 @@ def _restore(home: Path, bundle: dict, credentials: dict[str, str]) -> None:
             atomic_write(legacy_path, json.dumps(legacy))
         atomic_write(config_path, yaml.safe_dump(merged, allow_unicode=True))
         def quote(value):
-            return "'" + str(value).replace('\\', '\\\\').replace("'", "\\'") + "'"
-        atomic_write(env_path, ''.join(key + '=' + quote(value) + '\n' for key, value in sorted(current_env.items()) if value is not None))
+            # Hermes 1.x expands even single-quoted dotenv assignments. Use
+            # a one-pass dollar expansion so literal placeholders survive.
+            value = str(value).replace('${', DOLLAR + '{')
+            return "'" + value.replace('\\', '\\\\').replace("'", "\\'") + "'"
+        # Provider-specific readers can also consume raw dotenv text. Keep
+        # managed literals that contain placeholders out of both parsers.
+        literals = {k: current_env.pop(k) for k in env
+                    if k in current_env and '${' in str(current_env[k])}
+        atomic_write(home / '.operator/literals.json', json.dumps(literals))
+        atomic_write(env_path, ENV_HEADER + ''.join(key + '=' + quote(value) + '\n' for key, value in sorted(current_env.items()) if value is not None))
         if yaml.safe_load(config_path.read_text()) != merged:
             raise ValueError()
         committed = {'ownedPaths': bundle['ownedPaths'], 'ownedEnv': sorted(env)}
@@ -208,7 +234,9 @@ def _restore(home: Path, bundle: dict, credentials: dict[str, str]) -> None:
 
 
 # These determine bootstrap/service identity rather than user provider preferences.
-RESERVED_ENV = frozenset({'HOME', 'HERMES_HOME', 'HERMES_PROFILE', 'HERMES_DEFAULT_PROFILE',
+ENV_HEADER = '# hermes-operator literal dotenv v1\n'
+DOLLAR = '${HERMES_OPERATOR_DOLLAR:-$}'
+RESERVED_ENV = frozenset({'HERMES_OPERATOR_DOLLAR', 'HOME', 'HERMES_HOME', 'HERMES_PROFILE', 'HERMES_DEFAULT_PROFILE',
     'PYTHONPATH', 'PYTHONHOME', 'PYTHON_DOTENV_DISABLED', 'GATEWAY_MULTIPLEX_PROFILES',
     'MESSAGING_CWD', 'TERMINAL_CWD'})
 
@@ -221,8 +249,11 @@ def fix_service_environment(home):
 
 
 def load_runtime_environment(home):
-    from dotenv import dotenv_values
-    for key, value in dotenv_values(home / '.env', interpolate=False).items():
+    values = read_dotenv(home / '.env')
+    literals = home / '.operator/literals.json'
+    if literals.exists():
+        values.update(json.loads(literals.read_text()))
+    for key, value in values.items():
         if value is not None and key not in RESERVED_ENV:
             os.environ[key] = value
     fix_service_environment(home)
@@ -234,10 +265,13 @@ def read_dotenv(path):
     if not path.exists():
         return {}
     with path.open() as stream:
+        encoded = stream.readline() == ENV_HEADER
+        stream.seek(0)
         bindings = list(parse_stream(stream))
     if any(binding.error for binding in bindings):
         raise RuntimeError('startup restore failed; gateway was not started')
-    return {binding.key: binding.value for binding in bindings if binding.key is not None}
+    return {b.key: b.value.replace(DOLLAR + '{', '${') if encoded and b.value else b.value
+            for b in bindings if b.key is not None}
 
 
 def acquire_startup_lock(home):
