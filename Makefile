@@ -39,7 +39,7 @@ test-runtime:
 
 .PHONY: build-hermes-image test-hermes-image
 build-hermes-image:
-	docker buildx build --platform linux/amd64,linux/arm64 --load -t wbe7/hermes:v2026.9.14 -f images/hermes/Dockerfile images/hermes
+	docker buildx build --platform linux/amd64,linux/arm64 --load -t wbe7/hermes:v1.0.3 -f images/hermes/Dockerfile images/hermes
 
 test-hermes-image:
 	sh images/hermes/run-smoke.sh

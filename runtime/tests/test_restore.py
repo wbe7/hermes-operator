@@ -3,7 +3,10 @@ import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-import yaml
+try:
+    import hermes_yaml as yaml
+except ImportError:
+    import yaml
 from bootstrap import restore
 
 class RestoreTests(unittest.TestCase):
@@ -107,7 +110,7 @@ class RestoreTests(unittest.TestCase):
             self.assertNotIn('HERMES_PROFILE',os.environ)
             self.assertEqual(os.environ['PYTHON_DOTENV_DISABLED'],'1')
             from dotenv import dotenv_values
-            persisted=dotenv_values(home/'.env',interpolate=False)
+            persisted=dotenv_values(home/'.env',interpolate=True)
             self.assertEqual(persisted['UNRELATED'],literal)
             self.assertNotIn('HOME',persisted)
 

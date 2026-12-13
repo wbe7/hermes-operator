@@ -67,3 +67,17 @@ func TestRuntimeScriptOnlyUpgrade(t *testing.T) {
 		t.Fatal("script-only upgrade must change applied identity")
 	}
 }
+
+func TestLegacyRuntimeUnchanged(t *testing.T) {
+	legacy, err := assetsFor("v20260914")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := assetsChecksum(legacy); got != "1136f2082cb76621e24d0452e9c8e4852cd89aad22666c542ce42d1dc030aab4" {
+		t.Fatalf("unexpected rollout of 0.4.3 agents: %s", got)
+	}
+	current, err := assetsFor("v103")
+	if err != nil || assetsChecksum(current) == assetsChecksum(legacy) {
+		t.Fatal("release assets not isolated", err)
+	}
+}

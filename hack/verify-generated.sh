@@ -20,9 +20,9 @@ cp -R "$repo_root/api" "$repo_root/cmd" "$repo_root/config" "$repo_root/internal
 # Generate into clean destinations so stale extra files cannot survive and
 # compare equal merely because they were copied from the source tree.
 rm -f "$tmp/repo/api/v1alpha1/zz_generated.deepcopy.go"
-rm -rf "$tmp/repo/config/crd/bases" "$tmp/repo/internal/workload/assets"
+rm -rf "$tmp/repo/config/crd/bases" "$tmp/repo/internal/workload/v103/assets"
 rm -f "$tmp/repo/config/rbac/role.yaml"
-mkdir -p "$tmp/repo/config/crd/bases" "$tmp/repo/internal/workload/assets"
+mkdir -p "$tmp/repo/config/crd/bases" "$tmp/repo/internal/workload/v103/assets"
 
 (
   cd "$tmp/repo"
@@ -35,7 +35,7 @@ mkdir -p "$tmp/repo/config/crd/bases" "$tmp/repo/internal/workload/assets"
 
 diff -ru "$repo_root/api" "$tmp/repo/api"
 diff -ru "$repo_root/config" "$tmp/repo/config"
-diff -ru "$repo_root/internal/workload/assets" "$tmp/repo/internal/workload/assets"
+diff -ru "$repo_root/internal/workload/v103/assets" "$tmp/repo/internal/workload/v103/assets"
 cmp "$repo_root/config/crd/bases/hermes.wbe7.github.io_hermes.yaml" \
   "$repo_root/charts/hermes-operator/crds/hermes.wbe7.github.io_hermes.yaml"
 cmp "$repo_root/config/rbac/role.yaml" "$repo_root/charts/hermes-operator/files/role.yaml"

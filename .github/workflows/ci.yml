@@ -35,13 +35,23 @@ jobs:
       - run: make test-envtest
 
   runtime:
+    strategy:
+      matrix:
+        include:
+          - version: v2026.9.14
+            image: nousresearch/hermes-agent@sha256:99641e57ec762c59e54cb44aa6746b7fc68c18b3c5ddb088af54234c613d9294
+          - version: v1.0.3
+            image: nousresearch/hermes-agent@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761
+    env:
+      HERMES_RUNTIME_IMAGE: ${{ matrix.image }}
+      HERMES_RUNTIME_VERSION: ${{ matrix.version }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: 1.27.4
-      - run: docker pull nousresearch/hermes-agent@sha256:99641e57ec762c59e54cb44aa6746b7fc68c18b3c5ddb088af54234c613d9294
+      - run: docker pull "$HERMES_RUNTIME_IMAGE"
       - run: make test-runtime
       - name: Go renderer through native Hermes loaders and speech SDKs
         run: HERMES_RUNTIME_TEST=1 go test -count=1 -run 'Test(OfficialRuntime|STTOfficialRuntime|TTSOfficialRuntime)$' -v ./internal/config

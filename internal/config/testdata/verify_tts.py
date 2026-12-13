@@ -4,7 +4,10 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import yaml
+try:
+    import hermes_yaml as yaml
+except ImportError:
+    import yaml
 sys.path[:0]=['/runtime','/opt/hermes']
 from bootstrap import restore
 
@@ -44,6 +47,7 @@ adapter=types.SimpleNamespace(platform=Platform.TELEGRAM,_auto_tts_default=True,
 adapter._should_auto_tts_for_chat=types.MethodType(BasePlatformAdapter._should_auto_tts_for_chat,adapter)
 runner._sync_voice_mode_state_to_adapter(adapter)
 runner._adapter_for_source=lambda source:adapter
+runner._delivery_adapter_for=lambda source:adapter
 runner._adapter_profile_for_source=lambda source:None
 chat=next(iter(modes)).split(':',1)[1]
 source=types.SimpleNamespace(chat_id=chat,platform=Platform.TELEGRAM)

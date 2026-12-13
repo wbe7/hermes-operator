@@ -6,7 +6,10 @@ import subprocess
 import sys
 import tempfile
 sys.path[:0] = ['/runtime', '/opt/hermes']
-import yaml
+try:
+    import hermes_yaml as yaml
+except ImportError:
+    import yaml
 from bootstrap import restore
 
 native = r'''
@@ -26,7 +29,7 @@ from plugins.platforms.telegram.adapter import TelegramAdapter
 cfg=load_config()
 r=resolve_runtime_provider(requested='custom',target_model=cfg['model']['default'])
 assert r['provider']=='custom' and r['base_url']==('https://openrouter.ai/api/v1' if scenario.endswith('-host') else 'https://inference.invalid/v1')
-assert r['api_key']==('no-key-required' if scenario.startswith('noauth') else 'SENTINEL${HOME}')
+assert r['api_key']==('no-key-required' if scenario.startswith('noauth') else 'SENTINEL${HOME}'), scenario
 import os
 if scenario == 'retired':
  assert os.environ.get('OPENROUTER_API_KEY') not in ('SENTINEL${HOME}', 'no-key-required')
@@ -49,7 +52,7 @@ g=load_gateway_config(); assert not g.multiplex_profiles
 assert [p.value for p in g.get_connected_platforms()]==['telegram']
 t=g.platforms[Platform.TELEGRAM]
 assert t.token=='SENTINEL-token'
-assert t.extra['allow_from']==['123'] and t.extra['group_allow_from']==['123']
+assert t.extra['allow_from']==['123'] and t.extra['group_allow_from']==['123'], (t.extra['allow_from'],t.extra['group_allow_from'])
 assert t.extra['allowed_chats']==(['-456'] if scenario=='explicit' else ['__operator_dm_only__'])
 assert not t.extra['guest_mode']
 assert t.channel_overrides['123'].model is None
@@ -73,7 +76,7 @@ def apply(home, scenario):
     if proc.returncode:
         raise AssertionError(proc.stderr.decode())
 
-for scenario in ('default','explicit','noauth','custom-host','noauth-host'):
+for scenario in ('custom-host','default','explicit','noauth','noauth-host'):
     with tempfile.TemporaryDirectory() as directory:
         home=Path(directory)
         cfg=yaml.safe_load(Path('/checks/personal-paths.yaml').read_text())

@@ -34,6 +34,10 @@ func TestOfficialRuntime(t *testing.T) {
 	}
 	for _, scenario := range []string{"default", "explicit", "noauth", "custom-host", "noauth-host", "retired"} {
 		h, r := fixture()
+		if os.Getenv("HERMES_RUNTIME_VERSION") != "v2026.9.14" {
+			h.Spec.Version, r.Version = "v1.0.3", "v1.0.3"
+			r.Adapter = "v103"
+		}
 		h.Spec.ExtraConfig = &runtime.RawExtension{Raw: []byte(`{"compression":{"threshold":0.7},"unknown_safe":{"nested":[1,2]}}`)}
 		if scenario == "explicit" {
 			h.Spec.Model.APIMode = "chat_completions"
@@ -61,7 +65,7 @@ func TestOfficialRuntime(t *testing.T) {
 	}
 	image := os.Getenv("HERMES_RUNTIME_IMAGE")
 	if image == "" {
-		image = "nousresearch/hermes-agent@sha256:99641e57ec762c59e54cb44aa6746b7fc68c18b3c5ddb088af54234c613d9294"
+		image = "nousresearch/hermes-agent@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761"
 	}
 	cmd := exec.Command("docker", "run", "--rm", "--pull=never", "--user", "10000:10000", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--network=none", "--tmpfs", "/tmp:rw,nosuid,nodev", "--entrypoint", "/opt/hermes/.venv/bin/python", "-v", root+"/runtime:/runtime:ro", "-v", root+"/internal/config/testdata:/checks:ro", "-v", directory+":/fixtures:ro", image, "-I", "/checks/verify_runtime.py")
 	if out, err := cmd.CombinedOutput(); err != nil {
