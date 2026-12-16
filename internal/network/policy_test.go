@@ -380,3 +380,24 @@ func TestWebIngressOnlyFromGatewayOnDashboardPort(t *testing.T) {
 		t.Fatal("ingress remains open")
 	}
 }
+
+func TestCIDRExceptions(t *testing.T) {
+	h := testfixtures.Hermes(t)
+	h.Spec.Network.AllowPrivate = []v1alpha1.PrivateNetworkException{
+		{CIDR: "198.18.0.0/15"},
+		{CIDR: "fd00::/64", Ports: []v1alpha1.NetworkPort{{Port: 22}}},
+	}
+	p, err := Build(h, clusterConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !allows(p, "198.18.0.0", 22, "TCP") || !allows(p, "198.19.255.255", 65535, "UDP") || !allows(p, "fd00::1", 22, "TCP") || allows(p, "fd00::1", 22, "UDP") || allows(p, "fd00::1", 443, "TCP") || allows(p, "fd00:1::1", 22, "TCP") || allows(p, "10.0.0.2", 22, "TCP") {
+		t.Fatal("unexpected CIDR permissions")
+	}
+	for _, x := range []v1alpha1.PrivateNetworkException{{}, {IP: "10.0.0.1", CIDR: "10.0.0.0/8"}, {CIDR: "invalid"}, {CIDR: "198.18.1.1/15"}, {CIDR: "0.0.0.0/0"}, {CIDR: "::ffff:10.0.0.0/104"}, {CIDR: "10.0.0.0/8", Ports: []v1alpha1.NetworkPort{}}} {
+		h.Spec.Network.AllowPrivate = []v1alpha1.PrivateNetworkException{x}
+		if _, err := Build(h, clusterConfig()); err == nil {
+			t.Errorf("accepted %+v", x)
+		}
+	}
+}

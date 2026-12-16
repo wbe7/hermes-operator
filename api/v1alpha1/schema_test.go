@@ -191,6 +191,12 @@ func TestHermesAdmission(t *testing.T) {
 		"groups-without-ids": func(o map[string]any) {
 			o["spec"].(map[string]any)["telegram"].(map[string]any)["groups"] = map[string]any{"enabled": true}
 		},
+		"both-destinations": func(o map[string]any) {
+			o["spec"].(map[string]any)["network"] = map[string]any{"allowPrivate": []any{map[string]any{"ip": "10.0.0.1", "cidr": "198.18.0.0/15"}}}
+		},
+		"unmasked-destination": func(o map[string]any) {
+			o["spec"].(map[string]any)["network"] = map[string]any{"allowPrivate": []any{map[string]any{"cidr": "198.18.1.1/15"}}}
+		},
 		"cidr-private-exception": func(o map[string]any) {
 			o["spec"].(map[string]any)["network"] = map[string]any{"allowPrivate": []any{map[string]any{"ip": "10.0.0.0/24"}}}
 		},

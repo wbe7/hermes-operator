@@ -201,10 +201,14 @@ spec:
                   allowPrivate:
                     items:
                       properties:
+                        cidr:
+                          maxLength: 49
+                          type: string
                         ip:
                           maxLength: 45
                           type: string
                         ports:
+                          description: Omit ports to allow all ports and protocols.
                           items:
                             properties:
                               port:
@@ -227,12 +231,15 @@ spec:
                           maxItems: 32
                           minItems: 1
                           type: array
-                      required:
-                      - ip
                       type: object
                       x-kubernetes-validations:
-                      - message: ip must be one IP address, not a CIDR or hostname
-                        rule: isIP(self.ip)
+                      - message: specify exactly one of ip or cidr
+                        rule: has(self.ip) != has(self.cidr)
+                      - message: invalid IP
+                        rule: '!has(self.ip) || isIP(self.ip)'
+                      - message: expected a masked CIDR with nonzero prefix length
+                        rule: '!has(self.cidr) || (isCIDR(self.cidr) && cidr(self.cidr).masked()
+                          == cidr(self.cidr) && cidr(self.cidr).prefixLength() > 0)'
                     maxItems: 128
                     type: array
                 type: object

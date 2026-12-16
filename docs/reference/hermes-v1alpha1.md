@@ -61,7 +61,8 @@
 | `storage.create.accessMode` | `ReadWriteOnce` | Также поддержан `ReadWriteOncePod`; immutable. |
 | `storage.existingClaim` | альтернатива create | Существующий PVC; оператор его не меняет и не удаляет. |
 | `storage.deletionPolicy` | `Retain` | `Delete` допустим только для созданного оператором PVC. |
-| `network.allowPrivate[].ip` | `[]` | Точное unicast IP-исключение, не CIDR/hostname. |
+| `network.allowPrivate[].ip` | `[]` | Один unicast IP. Укажите ровно одно поле `ip` или `cidr`. |
+| `network.allowPrivate[].cidr` | — | IPv4 или IPv6 сеть с нулевыми битами хоста и префиксом больше нуля. Без `ports` открываются все порты сети. |
 | `network.allowPrivate[].ports[].port/protocol` | все порты; protocol `TCP` | Ограничивает исключение портами TCP/UDP/SCTP. |
 | `network.additionalBlockedCIDRs[]` | `[]` | Дополнительные сети, исключённые из публичного egress. |
 

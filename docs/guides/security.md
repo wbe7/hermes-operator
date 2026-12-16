@@ -10,9 +10,9 @@ Agent Pod запускается с UID/GID/fsGroup 10000, `runAsNonRoot`, `allo
 основной границей остаются non-root контейнер и ограничения Kubernetes. Браузер
 делит доступ к файлам своей инсталляции с агентом.
 
-NetworkPolicy закрывает ingress (кроме явно заданного Gateway на TCP9119 при Web) и private/special egress, разрешает публичные назначения, заданный DNS и точные `network.allowPrivate` IP. Политики Kubernetes складываются; другая разрешающая policy может расширить доступ. NAT/node traffic и enforcement зависят от CNI. Публичные infrastructure ranges нужно явно включить в `infrastructureCIDRs`.
+NetworkPolicy закрывает ingress (кроме явно заданного Gateway на TCP9119 при Web) и private/special egress, разрешает публичные назначения, заданный DNS и явные IP или CIDR в `network.allowPrivate`. Без поля `ports` разрешены все порты и протоколы для всего указанного назначения. Политики Kubernetes складываются; другая разрешающая policy может расширить доступ. NAT/node traffic и enforcement зависят от CNI. Публичные infrastructure ranges нужно явно включить в `infrastructureCIDRs`.
 
-Для local inference по HTTP используйте `provider: custom`, `apiMode: chat_completions`, `auth: None` и точное IP-исключение, как в [примере](../../examples/hermes-local-inference.yaml). Hostname/CIDR exception и произвольный Responses endpoint в v1 не поддержаны.
+Для local inference по HTTP используйте `provider: custom`, `apiMode: chat_completions`, `auth: None` и точное IP-исключение, как в [примере](../../examples/hermes-local-inference.yaml). Hostname exception и произвольный Responses endpoint в v1 не поддержаны.
 
 Credentials одной инсталляции доступны процессам внутри её собственного контейнера по принятой продуктовой границе. Не используйте общий client key. Secrets должны быть namespaced и выделены инсталляции; оператор копирует только выбранные keys в owned revision Secret и не записывает values в CR, status, Events, ConfigMap или логи.
 

@@ -185,11 +185,11 @@ Single-replica StatefulSet, RollingUpdate, OrderedReady; headless Service нуж
 
 | Поле | Тип / default | Контракт |
 | --- | --- | --- |
-| `network.allowPrivate` | list = `[]` | Элементы `{ip: string, ports?: [{port: int, protocol?: TCP/UDP/SCTP}]}`. IP — один unicast адрес, не CIDR/hostname. |
-| `network.allowPrivate[].ports` | optional nonempty list | Отсутствует — все порты/протоколы данного IP; protocol default TCP. |
+| `network.allowPrivate` | list = `[]` | Элементы `{ip?: string, cidr?: string, ports?: [{port: int, protocol?: TCP/UDP/SCTP}]}`. Укажите ровно один unicast IP или сеть CIDR с нулевыми битами хоста и длиной префикса больше нуля. |
+| `network.allowPrivate[].ports` | optional nonempty list | Отсутствует — все порты/протоколы данного IP или CIDR; protocol default TCP. |
 | `network.additionalBlockedCIDRs` | set of CIDRs = `[]` | Дополнительные ограничения публичного egress этой инсталляции. |
 
-Сначала публичное разрешение исключает специальные и кластерные диапазоны. Отдельное allowPrivate правило разрешает только указанный /32 или /128 и при необходимости порты; оно может явно открыть IP внутри заблокированной сети. DNS разрешается отдельно только UDP/TCP 53 к указанным resolver destinations.
+Сначала публичное разрешение исключает специальные и кластерные диапазоны. Отдельное allowPrivate правило разрешает только указанный IP или CIDR и при необходимости порты; оно может явно открыть IP внутри заблокированной сети. DNS разрешается отдельно только UDP/TCP 53 к указанным resolver destinations.
 
 Базовый IPv4 deny set: `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.88.99.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, `240.0.0.0/4`. Глобально маршрутизируемые исключения IANA внутри special-purpose диапазонов выделяются при компиляции списка, чтобы не закрывать публичные сервисы только из-за широкого агрегата.
 

@@ -245,10 +245,15 @@ type NetworkSpec struct {
 	AdditionalBlockedCIDRs []string `json:"additionalBlockedCIDRs,omitempty"`
 }
 
-// +kubebuilder:validation:XValidation:rule="isIP(self.ip)",message="ip must be one IP address, not a CIDR or hostname"
+// +kubebuilder:validation:XValidation:rule="has(self.ip) != has(self.cidr)",message="specify exactly one of ip or cidr"
+// +kubebuilder:validation:XValidation:rule="!has(self.ip) || isIP(self.ip)",message="invalid IP"
+// +kubebuilder:validation:XValidation:rule="!has(self.cidr) || (isCIDR(self.cidr) && cidr(self.cidr).masked() == cidr(self.cidr) && cidr(self.cidr).prefixLength() > 0)",message="expected a masked CIDR with nonzero prefix length"
 type PrivateNetworkException struct {
 	// +kubebuilder:validation:MaxLength=45
-	IP string `json:"ip"`
+	IP string `json:"ip,omitempty"`
+	// +kubebuilder:validation:MaxLength=49
+	CIDR string `json:"cidr,omitempty"`
+	// Omit ports to allow all ports and protocols.
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=32
 	Ports []NetworkPort `json:"ports,omitempty"`
