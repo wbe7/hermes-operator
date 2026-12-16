@@ -89,14 +89,30 @@ func Build(h *v1alpha1.Hermes, cluster settings.NetworkConfig) (*networkingv1.Ne
 	}
 	p.Spec.Egress = append(p.Spec.Egress, dns)
 	for i, e := range h.Spec.Network.AllowPrivate {
-		a, err := settings.ParseUnicastIP(e.IP)
-		if err != nil {
-			return nil, fmt.Errorf("network.allowPrivate[%d].ip must be one unicast IP", i)
+		if (e.IP == "") == (e.CIDR == "") {
+			return nil, fmt.Errorf("network.allowPrivate[%d] requires exactly one of ip or cidr", i)
+		}
+		var peer networkingv1.NetworkPolicyPeer
+		if e.CIDR != "" {
+			prefix, err := netip.ParsePrefix(e.CIDR)
+			if err != nil || prefix.Bits() == 0 || prefix != prefix.Masked() || prefix.Addr().Is4In6() {
+				return nil, fmt.Errorf("network.allowPrivate[%d].cidr must be a masked network with nonzero prefix length", i)
+			}
+			if _, err := settings.ParseUnicastIP(prefix.Addr().String()); err != nil {
+				return nil, fmt.Errorf("network.allowPrivate[%d].cidr: %w", i, err)
+			}
+			peer.IPBlock = &networkingv1.IPBlock{CIDR: prefix.String()}
+		} else {
+			a, err := settings.ParseUnicastIP(e.IP)
+			if err != nil {
+				return nil, fmt.Errorf("network.allowPrivate[%d].ip must be one unicast IP", i)
+			}
+			peer = exactPeer(a)
 		}
 		if e.Ports != nil && len(e.Ports) == 0 {
 			return nil, fmt.Errorf("network.allowPrivate[%d].ports must be nonempty when supplied", i)
 		}
-		rule := networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{exactPeer(a)}}
+		rule := networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{peer}}
 		for j, v := range e.Ports {
 			proto := v.Protocol
 			if proto == "" {
